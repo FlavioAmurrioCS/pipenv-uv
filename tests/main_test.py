@@ -67,3 +67,24 @@ def test_parse_requirements_lines_pinned_version() -> None:
     packages, _index = parse_requirements_lines(["idna==3.10"])
 
     assert packages == {"idna": {"hashes": [], "version": "==3.10"}}
+
+
+def test_parse_requirements_lines_duplicate_entries_keep_own_hashes() -> None:
+    """A package repeated with different markers does not merge the later entry's hashes."""
+    lines = [
+        "pycparser==3.11 ; python_full_version < '3.11' \\",
+        "    --hash=sha256:aaaa \\",
+        "    --hash=sha256:bbbb",
+        "pycparser==3.12 ; python_full_version >= '3.11' \\",
+        "    --hash=sha256:cccc \\",
+        "    --hash=sha256:dddd",
+        "idna==3.10 \\",
+        "    --hash=sha256:eeee",
+    ]
+
+    packages, _index = parse_requirements_lines(lines)
+
+    assert packages == {
+        "pycparser": {"hashes": ["sha256:aaaa", "sha256:bbbb"], "version": "==3.11"},
+        "idna": {"hashes": ["sha256:eeee"], "version": "==3.10"},
+    }

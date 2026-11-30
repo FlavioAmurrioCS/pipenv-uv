@@ -64,6 +64,10 @@ def parse_requirements_lines(f: Iterable[str]) -> tuple[dict[str, PipenvPackage]
             continue
 
         hashes.sort()
+        # NOTE: Each requirement line gets its own list. uv's --universal output can repeat a
+        # package split by markers, and sharing the list would merge the later entry's hashes
+        # into the first one.
+        hashes = []
 
         package, _, markers = line.partition(";")
         package = package.strip()
@@ -92,7 +96,7 @@ def parse_requirements_lines(f: Iterable[str]) -> tuple[dict[str, PipenvPackage]
             # which would otherwise be keyed by the path itself and fail to install. PipenvPackage
             # has no path variant, hence the ignore.
             pkg = (
-                {"editable": True, "file": target}  # type: ignore[assignment] # pyright: ignore[reportAssignmentType] # pyrefly: ignore[bad-assignment]
+                {"editable": True, "file": target}  # type: ignore[assignment, unused-ignore] # pyright: ignore[reportAssignmentType] # pyrefly: ignore[bad-assignment]
                 if editable
                 else {"path": target}
             )
@@ -111,8 +115,6 @@ def parse_requirements_lines(f: Iterable[str]) -> tuple[dict[str, PipenvPackage]
             extras = ""
             if "[" in name:
                 name, extras = name.strip("]").split("[", maxsplit=1)
-            if name not in ret:
-                hashes = []
             pkg = {
                 "hashes": hashes,
                 "version": f"=={version}",
