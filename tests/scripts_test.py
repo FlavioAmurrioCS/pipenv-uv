@@ -163,3 +163,29 @@ def test_lock(tmp_path: Path) -> None:
     }
     # print(f"code --diff {lock_file.with_suffix('.bak')} {lock_file}")
     # print()
+
+
+def _run_pipenv_help(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    import shutil
+
+    pipenv_bin = shutil.which("pipenv") or "pipenv"
+    return subprocess.run(
+        (pipenv_bin, "--help"), check=True, capture_output=True, text=True, env=env
+    )
+
+
+def test_deprecation_banner() -> None:
+    """Running pipenv prints the deprecation notice to stderr, never to stdout."""
+    env = {**os.environ}
+    env.pop("PIPENV_UV_NO_DEPRECATION_WARNING", None)
+    result = _run_pipenv_help(env)
+
+    assert "pipenv-uv is deprecated" in result.stderr
+    assert "pipenv-uv is deprecated" not in result.stdout
+
+
+def test_deprecation_banner_can_be_hidden() -> None:
+    """PIPENV_UV_NO_DEPRECATION_WARNING hides the notice."""
+    result = _run_pipenv_help({**os.environ, "PIPENV_UV_NO_DEPRECATION_WARNING": "1"})
+
+    assert "pipenv-uv is deprecated" not in result.stderr
