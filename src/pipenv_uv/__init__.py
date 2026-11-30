@@ -311,6 +311,29 @@ def pip_install_deps(  # noqa: PLR0913,PLR0917
         )
 
 
+DEPRECATION_MESSAGE = """\
+pipenv-uv is deprecated.
+pipenv 2026.11.0+ has a built-in uv resolver backend: https://pipenv.pypa.io/en/latest/resolver_backends.html
+To migrate: uninstall pipenv-uv, upgrade pipenv, put uv on your PATH, and add
+    [pipenv]
+    resolver_backend = "uv"
+to your Pipfile (or use `pipenv lock --backend uv`).
+Details: https://github.com/FlavioAmurrioCS/pipenv-uv/issues/27
+Set PIPENV_UV_NO_DEPRECATION_WARNING=1 to hide this message."""
+
+
+def _show_deprecation_banner() -> None:
+    import os
+    import sys
+
+    if os.getenv("PIPENV_UV_NO_DEPRECATION_WARNING"):
+        return
+    # NOTE: stderr keeps stdout clean for callers that parse it, e.g. `pipenv --venv`.
+    color = sys.stderr.isatty() and not os.getenv("NO_COLOR")
+    start, end = ("\033[33m", "\033[0m") if color else ("", "")
+    print(f"{start}{DEPRECATION_MESSAGE}{end}", file=sys.stderr)
+
+
 def _patch() -> None:
     global __ORIGINAL_RESOLVE_FUNC__
     global __ORIGINAL_PIP_INSTALL_DEPS_FUNC__  # noqa: PLW0603
@@ -320,19 +343,23 @@ def _patch() -> None:
         return
 
     import os
+    import sys
+
+    if not (sys.argv and sys.argv[0] and sys.argv[0].endswith("pipenv")):
+        return
+
+    _show_deprecation_banner()
 
     if os.getenv("PIPENV_UV_DISABLE_ALL_PATCHES"):
         return
-    import sys
 
-    if sys.argv and sys.argv[0] and sys.argv[0].endswith("pipenv"):
-        from pipenv.utils import resolver
+    from pipenv.utils import resolver
 
-        if not os.getenv("PIPENV_UV_DISABLE_RESOLVE_PATCH"):
-            __ORIGINAL_RESOLVE_FUNC__, resolver.resolve = resolver.resolve, resolve
+    if not os.getenv("PIPENV_UV_DISABLE_RESOLVE_PATCH"):
+        __ORIGINAL_RESOLVE_FUNC__, resolver.resolve = resolver.resolve, resolve
 
-        if not os.getenv("PIPENV_UV_DISABLE_INSTALL_PATCH"):
-            from pipenv.utils import pip
+    if not os.getenv("PIPENV_UV_DISABLE_INSTALL_PATCH"):
+        from pipenv.utils import pip
 
-            __ORIGINAL_PIP_INSTALL_DEPS_FUNC__ = pip.pip_install_deps
-            pip.pip_install_deps = pip_install_deps  # pyrefly: ignore[bad-assignment]
+        __ORIGINAL_PIP_INSTALL_DEPS_FUNC__ = pip.pip_install_deps
+        pip.pip_install_deps = pip_install_deps  # pyrefly: ignore[bad-assignment]

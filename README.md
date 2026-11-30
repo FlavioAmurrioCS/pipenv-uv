@@ -6,6 +6,30 @@
 
 Patch pipenv to use uv for lock and sync operations.
 
+> [!WARNING]
+> **pipenv-uv is deprecated.** pipenv 2026.11.0 and later include a built-in
+> [uv resolver backend](https://pipenv.pypa.io/en/latest/resolver_backends.html), so this
+> package is no longer needed for locking with uv. See
+> [#27](https://github.com/FlavioAmurrioCS/pipenv-uv/issues/27) for the details and the plan.
+>
+> pipenv-uv pins `pipenv<2026.7.0`, so it can't be used alongside the built-in backend. To migrate:
+>
+> 1. Remove pipenv-uv, e.g. `pipx uninject pipenv pipenv-uv` or
+>    `uv tool install pipenv --force-reinstall`.
+> 2. Upgrade pipenv to 2026.11.0 or later.
+> 3. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) so it is on your `$PATH`.
+> 4. Add this to your `Pipfile` (or pass `pipenv lock --backend uv`):
+>
+>    ```toml
+>    [pipenv]
+>    resolver_backend = "uv"
+>    ```
+>
+> The built-in backend only uses uv for locking. `pipenv install` and `pipenv sync` still use pip.
+>
+> Every `pipenv` command prints a deprecation notice to stderr while pipenv-uv is installed. Set
+> `PIPENV_UV_NO_DEPRECATION_WARNING=1` to hide it.
+
 -----
 
 ## Table of Contents
@@ -48,6 +72,7 @@ Just use pipenv as normal :D
 - `PIPENV_UV_DISABLE_INSTALL_PATCH` - Disable the patch for install command
 - `PIPENV_UV_DISABLE_ALL_PATCHES` - Disable all patches
 - `PIPENV_UV_VERBOSE` - Enable verbose output
+- `PIPENV_UV_NO_DEPRECATION_WARNING` - Hide the deprecation notice
 
 ## TODO
 - [ ] Handle conflicts for main packages and dev packages
